@@ -1,0 +1,102 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.0.14'
+}
+
+group = 'com.freeqrs'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // ZXing for QR Code generation
+    implementation 'com.google.zxing:core:3.5.2'
+    implementation 'com.google.zxing:javase:3.5.2'
+    
+    // JavaFX
+    implementation 'org.openjfx:javafx-controls:21'
+    implementation 'org.openjfx:javafx-fxml:21'
+    
+    // 테스트
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.2'
+}
+
+javafx {
+    version = '21'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+application {
+    mainClass = 'com.freeqrs.Main'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// JAR 파일 생성 설정
+jar {
+    manifest {
+        attributes(
+            'Main-Class': 'com.freeqrs.Main'
+        )
+    }
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// jpackage를 사용한 실행 파일 생성 태스크
+task buildExe(type: Exec) {
+    description = 'jpackage를 사용하여 Windows 실행 파일(.exe) 생성'
+    group = 'distribution'
+    
+    dependsOn build
+    
+    def iconPath = file('src/main/resources/icon.ico')
+    def outputDir = file('dist')
+    def jarFile = file("build/libs/${project.name}-${project.version}.jar")
+    
+    // dist 디렉토리 생성
+    doFirst {
+        outputDir.mkdirs()
+    }
+    
+    commandLine 'jpackage',
+        '--input', 'build/libs',
+        '--name', 'FreeQrs_vfree1',
+        '--main-jar', jarFile.name,
+        '--main-class', 'com.freeqrs.Main',
+        '--type', 'exe',
+        '--dest', outputDir.absolutePath,
+        '--icon', iconPath.absolutePath,
+        '--app-version', project.version,
+        '--vendor', 'Rhee Creative',
+        '--copyright', 'Copyright © 2025 이호세 (Lee Ho Se / Rhee Hose / Rhee Creative)',
+        '--description', 'FreeQrs - 무료 QR 코드 생성기',
+        '--java-options', '-Dfile.encoding=UTF-8',
+        '--win-dir-chooser',
+        '--win-menu',
+        '--win-menu-group', 'FreeQrs',
+        '--win-shortcut'
+    
+    doLast {
+        println "\n빌드 완료!"
+        println "실행 파일 위치: ${outputDir.absolutePath}/FreeQrs_vfree1.exe"
+    }
+}
+
